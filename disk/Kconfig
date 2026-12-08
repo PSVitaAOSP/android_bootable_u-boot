@@ -86,6 +86,15 @@ config SPL_ISO_PARTITION
 	depends on SPL
 	select SPL_PARTITIONS
 
+config SCE_PARTITION
+	bool "Enable the PlayStation Vita's partition table (SCE master block)"
+	depends on !DOS_PARTITION
+	select PARTITIONS
+	help
+	  The partition table of the PlayStation Vita's memory card and eMMC.
+	  Its master block has zeroed MBR slots, which the DOS driver would take
+	  for an empty MBR.
+
 config AMIGA_PARTITION
 	bool "Enable AMIGA partition table"
 	select PARTITIONS

@@ -308,6 +308,14 @@ long blk_read(struct udevice *dev, lbaint_t start, lbaint_t blkcnt,
 	      void *buffer);
 
 /**
+ * blk_writable() - Whether a block device can be written
+ *
+ * @dev: Block device
+ * Return: true when its driver has a write operation
+ */
+bool blk_writable(struct udevice *dev);
+
+/**
  * blk_write() - Write to a block device
  *
  * @dev: Device to write to

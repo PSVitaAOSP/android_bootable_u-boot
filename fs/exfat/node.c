@@ -464,6 +464,9 @@ static int readdir(struct exfat* ef, struct exfat_node* parent,
 
 		case EXFAT_ENTRY_BITMAP:
 			bitmap = (const struct exfat_entry_bitmap*) &entry;
+			if (ef->sb->fat_count == 2 &&
+					(bitmap->flags & 1) != exfat_active_fat(ef))
+				break;
 			ef->cmap.start_cluster = le32_to_cpu(bitmap->start_cluster);
 			if (CLUSTER_INVALID(*ef->sb, ef->cmap.start_cluster))
 			{

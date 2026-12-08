@@ -787,6 +787,18 @@ config ARCH_HIGHBANK
 	select SP804_TIMER
 	imply OF_HAS_PRIOR_STAGE
 
+config ARCH_VITA
+	bool "Sony PlayStation Vita"
+	select CPU_V7A
+	select DM
+	select DM_SERIAL
+	select OF_CONTROL
+	select VITA_SERIAL
+	help
+	  U-Boot as the second stage of the Vita's bare-metal boot loader
+	  (LineageOS device/sony/vita/bootloader), which the Vita OS starts
+	  and which sets up the display, the memory card and the clocks.
+
 config ARCH_INTEGRATOR
 	bool "ARM Ltd. Integrator family"
 	select DM
@@ -2316,6 +2328,8 @@ source "arch/arm/mach-exynos/Kconfig"
 source "arch/arm/mach-hpe/gxp/Kconfig"
 
 source "arch/arm/mach-highbank/Kconfig"
+
+source "arch/arm/mach-vita/Kconfig"
 
 source "arch/arm/mach-histb/Kconfig"
 

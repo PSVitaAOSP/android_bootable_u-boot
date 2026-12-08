@@ -54,6 +54,7 @@ typedef uint32_t cluster_t;		/* cluster number */
 #define EXFAT_CLUSTER_BAD 0xfffffff7 /* cluster contains bad sector */
 #define EXFAT_CLUSTER_END 0xffffffff /* final cluster of file or directory */
 
+#define EXFAT_STATE_ACTIVE_FAT 1	/* TexFAT: the second FAT and bitmap */
 #define EXFAT_STATE_MOUNTED 2
 
 struct exfat_super_block
@@ -78,7 +79,7 @@ struct exfat_super_block
 	le16_t volume_state;			/* 0x6A volume state flags */
 	uint8_t sector_bits;			/* 0x6C sector size as (1 << n) */
 	uint8_t spc_bits;				/* 0x6D sectors per cluster as (1 << n) */
-	uint8_t fat_count;				/* 0x6E always 1 */
+	uint8_t fat_count;				/* 0x6E 1, or 2 for TexFAT */
 	uint8_t drive_no;				/* 0x6F always 0x80 */
 	uint8_t allocated_percent;		/* 0x70 percentage of allocated space */
 	uint8_t __unused2[397];			/* 0x71 always 0 */
@@ -114,7 +115,8 @@ STATIC_ASSERT(sizeof(struct exfat_entry) == 32);
 struct exfat_entry_bitmap			/* allocated clusters bitmap */
 {
 	uint8_t type;					/* EXFAT_ENTRY_BITMAP */
-	uint8_t __unknown1[19];
+	uint8_t flags;					/* bit 0: the FAT it goes with */
+	uint8_t __unknown1[18];
 	le32_t start_cluster;
 	le64_t size;					/* in bytes */
 }

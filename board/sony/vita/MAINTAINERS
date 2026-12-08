@@ -1,0 +1,8 @@
+PLAYSTATION VITA
+S:	Maintained
+F:	arch/arm/dts/vita.dts
+F:	arch/arm/mach-vita/
+F:	board/sony/vita/
+F:	configs/vita_defconfig
+F:	drivers/serial/serial_vita.c
+F:	include/configs/vita.h

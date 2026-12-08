@@ -29,6 +29,13 @@ config BUTTON_ADC
 	  Converter device. The ADC driver must use driver model. Buttons are
 	  configured using the device tree.
 
+config BUTTON_VITA
+	bool "PlayStation Vita buttons"
+	depends on BUTTON
+	help
+	  The Vita's buttons, read from Syscon (Ernie) over SPI0 as the boot
+	  loader before U-Boot set it up.
+
 config BUTTON_GPIO
 	bool "Button gpio"
 	depends on BUTTON

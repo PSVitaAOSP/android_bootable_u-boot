@@ -127,6 +127,15 @@ config USB_RENESAS_USBHS
 	  option if you want the driver to operate in Peripheral mode.
 	  This option requires USB_GADGET to be enabled.
 
+config USB_GADGET_VITA
+	bool "PlayStation Vita USB device controller"
+	depends on DM_USB_GADGET && ARCH_VITA
+	select USB_GADGET_DUALSPEED
+	help
+	  The device side of the PlayStation Vita's USB buses: Toshiba UDC2
+	  cores behind Kermit's bridge and DMA blocks, polled. The
+	  multi-connector (micro-USB on the PCH-2000) is bus 2.
+
 if USB_GADGET_DWC2_OTG
 
 config USB_GADGET_DWC2_OTG_PHY

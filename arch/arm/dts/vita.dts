@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: GPL-2.0+
+/*
+ * U-Boot's own device tree for the PlayStation Vita: what it drives. The
+ * DRAM comes from the boot loader's boot information (board/sony/vita).
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/input/linux-event-codes.h>
+
+/ {
+	model = "Sony PlayStation Vita";
+	compatible = "sony,vita";
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	aliases {
+		serial0 = &uart1;
+		serial1 = &uart0;
+	};
+
+	chosen {
+		/* UART1: the DevKit's line to the CP board */
+		stdout-path = "serial0:115200n8";
+	};
+
+	/* What the boot loader set up, if it did (board_fix_fdt) */
+	framebuffer {
+		compatible = "simple-framebuffer";
+		reg = <0x20000000 0x1fe000>;
+		width = <960>;
+		height = <544>;
+		stride = <3840>;
+		format = "a8b8g8r8";
+		status = "disabled";
+	};
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		/* The boot loader, its handoff and what a restart keeps */
+		bootloader@40300000 {
+			reg = <0x40300000 0x200000>;
+			no-map;
+		};
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		uart0: serial@e2030000 {
+			compatible = "vita,vita-uart";
+			reg = <0xe2030000 0x10000>;
+		};
+
+		uart1: serial@e2040000 {
+			compatible = "vita,vita-uart";
+			reg = <0xe2040000 0x10000>;
+		};
+
+		/*
+		 * The card that holds ux0, as the boot loader left it: the memory card on MSIF,
+		 * authenticated and on its fast bus, or an SD card in the game card slot on
+		 * SceSdif1, on its 4-bit bus. The boot loader's /msif properties name it.
+		 */
+		memory-card@e0900000 {
+			compatible = "vita,msif";
+			reg = <0xe0900000 0x10000>,
+			      <0xe0c00000 0x100>;
+		};
+
+		/*
+		 * The multi-connector's USB device controller, udcd's bus 2 (Linux's vita.dtsi
+		 * udc2): the UDC2 core with Kermit's bridge and DMA blocks, then Pervasive's
+		 * misc, reset and gate blocks and Pervasive2
+		 */
+		usb@e40d0000 {
+			compatible = "vita,udc";
+			reg = <0xe40d0000 0x1000>,
+			      <0xe3100000 0x1000>,
+			      <0xe3101000 0x1000>,
+			      <0xe3102000 0x1000>,
+			      <0xe3110000 0x1000>;
+			reg-names = "udc", "misc", "reset", "gate", "pervasive2";
+			vita,usb-bus = <2>;
+		};
+
+		/* Syscon's SPI0 and GPIO0; sony,mask: the button's bit in SceCtrl's layout */
+		buttons {
+			compatible = "sony,vita-syscon-buttons";
+			reg = <0xe0a00000 0x1000>, <0xe20a0000 0x1000>;
+
+			up {
+				label = "up";
+				linux,code = <KEY_UP>;
+				sony,mask = <0x10>;
+			};
+
+			down {
+				label = "down";
+				linux,code = <KEY_DOWN>;
+				sony,mask = <0x40>;
+			};
+
+			cross {
+				label = "cross";
+				linux,code = <KEY_ENTER>;
+				sony,mask = <0x4000>;
+			};
+
+			circle {
+				label = "circle";
+				linux,code = <KEY_ESC>;
+				sony,mask = <0x2000>;
+			};
+
+			/* held at the start for the menu; no key */
+			triangle {
+				label = "triangle";
+				linux,code = <KEY_RESERVED>;
+				sony,mask = <0x1000>;
+			};
+		};
+	};
+};

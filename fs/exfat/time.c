@@ -115,6 +115,7 @@ void exfat_unix2exfat(time_t unix_time, le16_t* date, le16_t* time,
 		uint8_t* centisec, uint8_t* tzoffset)
 {
 	time_t shift = EPOCH_DIFF_SEC + exfat_timezone;
+	uint64_t t;
 	uint16_t day, month, year;
 	uint16_t twosec, min, hour;
 	int days;
@@ -124,9 +125,10 @@ void exfat_unix2exfat(time_t unix_time, le16_t* date, le16_t* time,
 	if (unix_time < shift)
 		unix_time = shift;
 
-	unix_time -= shift;
+	/* not negative: unsigned divisions, which 32-bit ARM's private libgcc has */
+	t = unix_time - shift;
 
-	days = unix_time / SEC_IN_DAY;
+	days = t / SEC_IN_DAY;
 	year = (4 * days) / (4 * 365 + 1);
 	days -= year * 365 + LEAP_YEARS(year);
 	month = 0;
@@ -144,14 +146,14 @@ void exfat_unix2exfat(time_t unix_time, le16_t* date, le16_t* time,
 	}
 	day = days + 1;
 
-	hour = (unix_time % SEC_IN_DAY) / SEC_IN_HOUR;
-	min = (unix_time % SEC_IN_HOUR) / SEC_IN_MIN;
-	twosec = (unix_time % SEC_IN_MIN) / 2;
+	hour = (t % SEC_IN_DAY) / SEC_IN_HOUR;
+	min = (t % SEC_IN_HOUR) / SEC_IN_MIN;
+	twosec = (t % SEC_IN_MIN) / 2;
 
 	*date = cpu_to_le16(day | (month << 5) | (year << 9));
 	*time = cpu_to_le16(twosec | (min << 5) | (hour << 11));
 	if (centisec)
-		*centisec = (unix_time % 2) * 100;
+		*centisec = (t % 2) * 100;
 
 	/* record our local timezone offset in exFAT (15 minute increment) format */
 	*tzoffset = (uint8_t)(-exfat_timezone / 60 / 15) | 0x80;

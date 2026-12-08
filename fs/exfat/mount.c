@@ -271,12 +271,15 @@ int exfat_mount(struct exfat* ef, const char* spec, const char* options)
 		exfat_free(ef);
 		return -EIO;
 	}
-	if (ef->sb->fat_count != 1)
+	if (ef->sb->fat_count != 1 && ef->sb->fat_count != 2)
 	{
 		exfat_error("unsupported FAT count: %hhu", ef->sb->fat_count);
 		exfat_free(ef);
 		return -EIO;
 	}
+	/* TexFAT read-only: writes would have to keep its other FAT and bitmap too */
+	if (ef->sb->fat_count == 2)
+		ef->ro = 1;
 	if (le64_to_cpu(ef->sb->sector_count) * SECTOR_SIZE(*ef->sb) >
 			(uint64_t) exfat_get_size(ef->dev))
 	{

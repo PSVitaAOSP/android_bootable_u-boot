@@ -21,7 +21,7 @@ static int simple_video_probe(struct udevice *dev)
 	int ret;
 	fdt_addr_t base;
 	fdt_size_t size;
-	u32 width, height, stride, rot;
+	u32 width, height, stride;
 	struct ofnode_phandle_args args;
 
 	ret = dev_read_phandle_with_args(dev, "memory-region", NULL, 0, 0, &args);
@@ -62,8 +62,7 @@ static int simple_video_probe(struct udevice *dev)
 		log_err("%s: invalid width or height: %d\n", __func__, ret);
 		return ret ?: -EINVAL;
 	}
-	ofnode_read_u32(node, "rot", &rot);
-	uc_priv->rot = rot;
+	uc_priv->rot = ofnode_read_u32_default(node, "rot", 0);
 	uc_priv->xsize = width;
 	uc_priv->ysize = height;
 

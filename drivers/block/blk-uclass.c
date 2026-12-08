@@ -36,6 +36,7 @@ static struct {
 	{ UCLASS_PVBLOCK, "pvblock" },
 	{ UCLASS_BLKMAP, "blkmap" },
 	{ UCLASS_RKMTD, "rkmtd" },
+	{ UCLASS_MSIF, "msif" },
 	{ UCLASS_MTD, "mtd" },
 	{ UCLASS_MTD, "ubi" },
 };
@@ -427,6 +428,11 @@ static int blk_buffer_aligned(struct bounce_buffer *state)
 #endif	/* CONFIG_BOUNCE_BUFFER */
 
 	return 1;	/* Default, any buffer is OK */
+}
+
+bool blk_writable(struct udevice *dev)
+{
+	return blk_get_ops(dev)->write;
 }
 
 long blk_read(struct udevice *dev, lbaint_t start, lbaint_t blkcnt, void *buf)

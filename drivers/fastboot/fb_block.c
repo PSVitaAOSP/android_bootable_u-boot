@@ -33,6 +33,18 @@ __weak lbaint_t fb_mmc_get_boot_offset(void)
 	return 0;
 }
 
+__weak int fastboot_block_check_write(struct blk_desc *dev_desc,
+				      struct disk_partition *info, char *response)
+{
+	return 0;
+}
+
+__weak int fastboot_block_flash_board(struct blk_desc *dev_desc, struct disk_partition *info,
+				      void *buffer, u32 bytes, char *response)
+{
+	return 0;
+}
+
 struct fb_block_sparse {
 	struct blk_desc	*dev_desc;
 };
@@ -214,7 +226,8 @@ void fastboot_block_erase(const char *part_name, char *response)
 	struct blk_desc *dev_desc;
 	struct disk_partition part_info;
 
-	if (fastboot_block_get_part_info(part_name, &dev_desc, &part_info, response) < 0)
+	if (fastboot_block_get_part_info(part_name, &dev_desc, &part_info, response) < 0 ||
+	    fastboot_block_check_write(dev_desc, &part_info, response))
 		return;
 
 	fastboot_block_raw_erase(dev_desc, &part_info, part_name,
@@ -316,7 +329,10 @@ void fastboot_block_flash_write(const char *part_name, void *download_buffer,
 	struct blk_desc *dev_desc;
 	struct disk_partition part_info;
 
-	if (fastboot_block_get_part_info(part_name, &dev_desc, &part_info, response) < 0)
+	if (fastboot_block_get_part_info(part_name, &dev_desc, &part_info, response) < 0 ||
+	    fastboot_block_flash_board(dev_desc, &part_info, download_buffer, download_bytes,
+				       response) ||
+	    fastboot_block_check_write(dev_desc, &part_info, response))
 		return;
 
 	if (is_sparse_image(download_buffer)) {

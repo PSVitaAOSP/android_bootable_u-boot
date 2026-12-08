@@ -411,8 +411,10 @@ struct exfat_dev* exfat_open(const char* spec, enum exfat_mode mode)
 		exfat_error("failed to allocate memory for device structure");
 		return NULL;
 	}
-	dev->mode = EXFAT_MODE_RW;
-	dev->size = ctxt.cur_part_info.size * ctxt.cur_part_info.blksz;
+	/* a block device that cannot write mounts read-only */
+	dev->mode = blk_writable(ctxt.cur_dev->bdev) ? EXFAT_MODE_RW : EXFAT_MODE_RO;
+	/* 64-bit: 32-bit block numbers of 512 bytes reach past 4 GiB */
+	dev->size = (off_t)ctxt.cur_part_info.size * ctxt.cur_part_info.blksz;
 	dev->ctxt = &ctxt;
 
 	return dev;
@@ -935,6 +937,8 @@ int exfat_fs_unlink(const char *filename)
 	struct exfat_node* node;
 	int err;
 
+	if (ctxt.ef.ro)
+		return -EROFS;
 	err = exfat_lookup_realpath(&ctxt.ef, &node, filename);
 	if (err) {
 		printf("%s: doesn't exist (%d)\n", filename, err);
@@ -964,6 +968,8 @@ int exfat_fs_mkdir(const char *dirname)
 {
 	if (!strcmp(dirname, ".") || !strcmp(dirname, ".."))
 		return -EINVAL;
+	if (ctxt.ef.ro)
+		return -EROFS;
 
 	return exfat_mkdir(&ctxt.ef, dirname);
 }
@@ -975,6 +981,8 @@ int exfat_fs_write(const char *filename, void *buf, loff_t offset,
 	ssize_t sz;
 	int err;
 
+	if (ctxt.ef.ro)
+		return -EROFS;
 	/*
 	 * Ignore -EEXIST error here, if the file exists,
 	 * this write should act as an append to offset.
@@ -1018,6 +1026,8 @@ exit:
 
 int exfat_fs_rename(const char *old_path, const char *new_path)
 {
+	if (ctxt.ef.ro)
+		return -EROFS;
 	return exfat_rename(&ctxt.ef, old_path, new_path);
 }
 

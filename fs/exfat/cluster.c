@@ -70,6 +70,22 @@ static uint32_t bytes2clusters(const struct exfat* ef, uint64_t bytes)
 	return DIV_ROUND_UP(bytes, cluster_size);
 }
 
+/* TexFAT keeps two FATs and two bitmaps; VolumeFlags.ActiveFat names the pair in use */
+int exfat_active_fat(const struct exfat* ef)
+{
+	return ef->sb->fat_count == 2 &&
+		(le16_to_cpu(ef->sb->volume_state) & EXFAT_STATE_ACTIVE_FAT);
+}
+
+static off_t fat_entry_offset(const struct exfat* ef, cluster_t cluster)
+{
+	uint32_t sector = le32_to_cpu(ef->sb->fat_sector_start);
+
+	if (exfat_active_fat(ef))
+		sector += le32_to_cpu(ef->sb->fat_sector_count);
+	return s2o(ef, sector) + cluster * sizeof(cluster_t);
+}
+
 cluster_t exfat_next_cluster(const struct exfat* ef,
 		const struct exfat_node* node, cluster_t cluster)
 {
@@ -81,8 +97,7 @@ cluster_t exfat_next_cluster(const struct exfat* ef,
 
 	if (node->is_contiguous)
 		return cluster + 1;
-	fat_offset = s2o(ef, le32_to_cpu(ef->sb->fat_sector_start))
-		+ cluster * sizeof(cluster_t);
+	fat_offset = fat_entry_offset(ef, cluster);
 	if (exfat_pread(ef->dev, &next, sizeof(next), fat_offset) < 0)
 		return EXFAT_CLUSTER_BAD; /* the caller should handle this and print
 		                             appropriate error message */
@@ -179,8 +194,7 @@ static bool set_next_cluster(const struct exfat* ef, bool contiguous,
 
 	if (contiguous)
 		return true;
-	fat_offset = s2o(ef, le32_to_cpu(ef->sb->fat_sector_start))
-		+ current * sizeof(cluster_t);
+	fat_offset = fat_entry_offset(ef, current);
 	next_le32 = cpu_to_le32(next);
 	if (exfat_pwrite(ef->dev, &next_le32, sizeof(next_le32), fat_offset) < 0)
 	{

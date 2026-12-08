@@ -264,6 +264,14 @@ config SYS_64BIT_LBA
 	  Make the block subsystem use 64bit sector addresses, rather than the
 	  default of 32bit.
 
+config VITA_MSIF
+	bool "PlayStation Vita memory card"
+	depends on BLK && ARCH_VITA
+	help
+	  The memory card through the Vita's MSIF controller, with PIO, as the
+	  boot loader before U-Boot set it up: the whole card read only, and the
+	  boot loader's disks (files on ux0) written inside their files' sectors.
+
 config RKMTD
 	bool "Rockchip rkmtd virtual block device"
 	select DEVRES
