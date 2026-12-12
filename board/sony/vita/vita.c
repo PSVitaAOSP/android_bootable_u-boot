@@ -774,9 +774,23 @@ static int vita_rng_seed(void *fdt, int chosen)
 	return fdt_setprop(fdt, chosen, "rng-seed", seed, sizeof(seed));
 }
 
+/* SceSdif1's node, the game card slot's host (0xE0C00000) */
+static int vita_game_card_slot_node(const void *fdt)
+{
+	int node = -1;
+
+	while ((node = fdt_node_offset_by_compatible(fdt, node, "vita,sdhci")) >= 0) {
+		const fdt32_t *reg = fdt_getprop(fdt, node, "reg", NULL);
+
+		if (reg && fdt32_to_cpu(reg[0]) == 0xE0C00000)
+			return node;
+	}
+	return node;
+}
+
 /*
  * What the boot loader's patch_chosen adds, from the boot information: its reserved
- * region and entry, the msif disks, the HDMI mirror, the MPCore timers' clock, a random
+ * region and entry, the msif/sdif1 disks, the HDMI mirror, the MPCore timers' clock, a random
  * seed. The memory node is arch_fixup_fdt's (gd's DRAM is the boot information's), the
  * initrd and bootargs fdt_chosen's. Without vita_direct the boot loader patches.
  */
@@ -784,8 +798,9 @@ int ft_board_setup(void *fdt, struct bd_info *bd)
 {
 	const void *info = vita_info();
 	const fdt32_t *steps;
+	const char *card;
 	u32 val;
-	int src, dst, chosen, err, len;
+	int src, dst, slot, chosen, err, len;
 
 	if (!info)
 		return -FDT_ERR_NOTFOUND;
@@ -802,9 +817,48 @@ int ft_board_setup(void *fdt, struct bd_info *bd)
 
 	src = fdt_path_offset(info, "/msif");
 	dst = fdt_node_offset_by_compatible(fdt, -1, "vita,msif");
+	slot = vita_game_card_slot_node(fdt);
 	if (src < 0 || dst < 0) {
 		printf("No msif node in the %s\n", src < 0 ? "boot information" : "DTB");
 		return -FDT_ERR_NOTFOUND;
+	}
+	card = fdt_getprop(info, src, "vita,card", NULL);
+	if (card && !strcmp(card, "sd")) {
+		int card_node;
+
+		if (slot < 0) {
+			printf("No game card slot (sdif1) node in the DTB\n");
+			return -FDT_ERR_NOTFOUND;
+		}
+		err = fdt_setprop_string(fdt, dst, "status", "disabled");
+		if (!err)
+			err = fdt_setprop_string(fdt, vita_game_card_slot_node(fdt),
+						 "status", "okay");
+		if (!err)
+			err = fdt_setprop_empty(fdt, vita_game_card_slot_node(fdt),
+						"non-removable");
+		if (!err)
+			err = fdt_setprop_u32(fdt, vita_game_card_slot_node(fdt),
+					      "#address-cells", 1);
+		if (!err)
+			err = fdt_setprop_u32(fdt, vita_game_card_slot_node(fdt),
+					      "#size-cells", 0);
+		if (err)
+			return err;
+		card_node = fdt_add_subnode(fdt, vita_game_card_slot_node(fdt), "card@0");
+		if (card_node < 0)
+			return card_node;
+		err = fdt_setprop_string(fdt, card_node, "compatible", "vita,sd-disks");
+		if (!err)
+			err = fdt_setprop_u32(fdt, card_node, "reg", 0);
+		if (err)
+			return err;
+		dst = card_node;
+	} else if (slot >= 0) {
+		err = fdt_setprop_string(fdt, slot, "status", "disabled");
+		if (err)
+			return err;
+		dst = fdt_node_offset_by_compatible(fdt, -1, "vita,msif");
 	}
 	err = vita_copy_children(fdt, dst, info, src);
 	if (err)
@@ -814,7 +868,10 @@ int ft_board_setup(void *fdt, struct bd_info *bd)
 		int bn = vita_ux0_file_extents("data/linux/batocera.img", bcells, 1024);
 
 		if (bn > 0) {
-			int bnode = fdt_add_subnode(fdt, dst, "batocera");
+			int parent = (card && !strcmp(card, "sd"))
+				? fdt_subnode_offset(fdt, vita_game_card_slot_node(fdt), "card@0")
+				: fdt_node_offset_by_compatible(fdt, -1, "vita,msif");
+			int bnode = parent >= 0 ? fdt_add_subnode(fdt, parent, "batocera") : parent;
 
 			if (bnode >= 0) {
 				err = fdt_setprop_string(fdt, bnode, "label", "batocera");
